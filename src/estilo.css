@@ -223,6 +223,7 @@ button { cursor: pointer; }
 
 .contraparte { display: grid; gap: 12px; padding: 16px; }
 .contraparte-topo { display: flex; gap: 12px; align-items: center; }
+.net-campeao { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--cartao-2); }
 .mensagem { display: grid; gap: 8px; }
 
 /* ---------- abas ---------- */

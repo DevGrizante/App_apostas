@@ -1,17 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { TIMES, fmtPreco, fmtQtd, liquidacao, payoffs } from "../logica.js";
 import { Lado, Pnl } from "../comum.jsx";
 
-export default function Payoff({ boletas }) {
+export default function Payoff({ boletas, campeao, setCampeao }) {
   const cenarios = useMemo(() => payoffs(boletas).sort((a, b) => b.pnl - a.pnl), [boletas]);
-  const [campeao, setCampeao] = useState(cenarios[0]?.time ?? TIMES[0]);
   const max = Math.max(1, ...cenarios.map((c) => Math.abs(c.pnl)));
   const total = cenarios.find((c) => c.time === campeao)?.pnl ?? 0;
 
   return (
     <section className="tela duas">
       <div className="lateral">
-        <label className="campo">Campeão
+        <label className="campo">Campeão considerado
           <select value={campeao} onChange={(e) => setCampeao(e.target.value)}>
             {TIMES.map((t) => <option key={t}>{t}</option>)}
           </select>

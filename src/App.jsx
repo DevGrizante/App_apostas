@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, BookOpen, ChevronLeft, ChevronRight, Gauge, Lock, Plus, Users } from "lucide-react";
-import { mtm, notional } from "./logica.js";
+import { TIMES, favorito, mtm, notional } from "./logica.js";
 import { COMPETICOES } from "./dados.js";
 import { I, Pnl, TemaBotao, ler, useGuardado } from "./comum.jsx";
 import Boletar, { formVazio } from "./telas/Boletar.jsx";
@@ -83,6 +83,9 @@ function Torneio({ comp, voltar, tema, setTema }) {
   const [precos, setPrecos] = useGuardado(`${comp.chave}:precos`, comp.precosMock);
   const [status, setStatus] = useGuardado(`${comp.chave}:status`, {});
   const [aba, setAba] = useGuardado(`${comp.chave}:aba`, "Book");
+  // Campeão considerado no Payoff e no Batimento: o escolhido, senão o favorito pelo preço de hoje.
+  const [escolhido, setCampeao] = useGuardado(`${comp.chave}:campeao`, null);
+  const campeao = TIMES.includes(escolhido) ? escolhido : (favorito(precos) ?? TIMES[0]);
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(() => formVazio());
   const atual = ABAS.some(([n]) => n === aba) ? aba : "Book";
@@ -127,8 +130,8 @@ function Torneio({ comp, voltar, tema, setTema }) {
         {atual === "MTM" && <Mtm {...{ boletas, precos, setPrecos, totais }} />}
         {atual === "Nova" && <Boletar {...{ form, setForm, editando, contrapartes, salvar, excluir }}
           cancelar={() => { setEditando(null); setForm(formVazio()); setAba("Book"); }} irParaBook={() => setAba("Book")} />}
-        {atual === "Payoff" && <Payoff boletas={boletas} />}
-        {atual === "Batimento" && <Batimento {...{ boletas, mtmDe, status, setStatus }} />}
+        {atual === "Payoff" && <Payoff {...{ boletas, campeao, setCampeao }} />}
+        {atual === "Batimento" && <Batimento {...{ boletas, mtmDe, status, setStatus, campeao, setCampeao }} />}
       </main>
 
       <nav className="abas" aria-label="Seções">

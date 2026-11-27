@@ -87,6 +87,19 @@ export function payoffs(boletas, times = TIMES) {
   return times.map((t) => ({ time: t, pnl: boletas.reduce((s, b) => s + liquidacao(b, t), 0) }));
 }
 
+/** Net de um grupo de boletas se `campeao` levar o título (do nosso lado). */
+export const net = (boletas, campeao) => boletas.reduce((s, b) => s + liquidacao(b, campeao), 0);
+
+/** Favorito: o time de maior preço hoje. Empate fica com o primeiro da lista; sem preço, null. */
+export function favorito(precos, times = TIMES) {
+  let melhor = null;
+  for (const t of times) if (precos?.[t] != null && (melhor == null || precos[t] > precos[melhor])) melhor = t;
+  return melhor;
+}
+
+/** Quem paga quem no net, falando com a contraparte. */
+export const quemPaga = (n) => (n > 0 ? `você me paga ${brl(n)}` : n < 0 ? `eu te pago ${brl(-n)}` : "ninguém paga nada");
+
 /**
  * MTM: ganho ou perda se a posição for zerada ao preço de hoje.
  * Compra: Q × (P_hoje − P_entrada). Venda: o oposto. Preço de hoje 100 = campeão confirmado,
@@ -104,8 +117,11 @@ export const fmtQtd = (n) => (n == null ? "—" : n.toLocaleString("pt-BR", { ma
 export const sinal = (n, f = brl) => (n == null ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + f(Math.abs(n)));
 export const data = (iso) => (iso ? iso.split("-").reverse().join("/") : "—");
 
-/** Texto de batimento para uma contraparte. Lado é o NOSSO. */
-export function mensagemBatimento(nome, boletas, mtmDe, ref = new Date()) {
+/**
+ * Texto de batimento para uma contraparte. Lado é o NOSSO.
+ * Com `campeao`, diz quem está sendo considerado campeão e o net nesse cenário.
+ */
+export function mensagemBatimento(nome, boletas, mtmDe, { campeao = null, ref = new Date() } = {}) {
   const mes = ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const linhas = boletas.map(
     (b) => `#${b.id} · ${data(b.data)} · ${b.lado === "C" ? "Compro" : "Vendo"} ${fmtQtd(b.lotes)} lotes ${b.time} a ${fmtPreco(b.preco)} · ${brl(notional(b))}`,
@@ -120,6 +136,7 @@ export function mensagemBatimento(nome, boletas, mtmDe, ref = new Date()) {
     "",
     `Total: ${boletas.length} boleta${boletas.length === 1 ? "" : "s"} · comprado ${fmtQtd(comprado)} lotes · vendido ${fmtQtd(vendido)} lotes`,
     `Marcação a mercado hoje (meu lado): ${sinal(marc)}`,
+    ...(campeao ? [`Se o ${campeao} for campeão, o net fica ${sinal(net(boletas, campeao))} do meu lado: ${quemPaga(net(boletas, campeao))}.`] : []),
     "",
     "Confere e me avisa se bateu. Abraço!",
   ].join("\n");

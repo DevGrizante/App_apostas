@@ -1,6 +1,6 @@
 // node src/logica.check.js — trava parser, liquidação, MTM e o link do WhatsApp.
 import assert from "node:assert/strict";
-import { PAGA, interpretar, numero, liquidacao, notional, payoffs, mtm, linkWhatsApp, mensagemBatimento } from "./logica.js";
+import { PAGA, interpretar, numero, liquidacao, notional, payoffs, mtm, linkWhatsApp, mensagemBatimento, net, favorito, quemPaga, brl } from "./logica.js";
 
 // Parser: lote e preço em vez de volume e odd.
 assert.deepEqual(interpretar("Tomei 200 lotes de flamengo a 85"),
@@ -39,7 +39,25 @@ assert.equal(mtm(c, 0), -17000, "preço zerou: compra perde tudo");
 assert.equal(mtm(c, PAGA), liquidacao(c, "Flamengo"));
 assert.equal(mtm(c, null), null);
 
-const msg = mensagemBatimento("Rodrigo", [{ id: 1, data: "2026-11-01", ...c }], () => 0);
+// Net por campeão e favorito.
+assert.equal(net([c, { ...c, lado: "V", lotes: 50 }], "Flamengo"), 3000 - 750);
+assert.equal(net([c], "Palmeiras"), -17000);
+assert.equal(favorito({ Palmeiras: 30, Flamengo: 28 }), "Palmeiras");
+assert.equal(favorito({ Flamengo: 30, Palmeiras: 30 }), "Flamengo", "empate fica com o primeiro da lista");
+assert.equal(favorito({}), null);
+assert.equal(quemPaga(3000), `você me paga ${brl(3000)}`);
+assert.ok(quemPaga(-17000).startsWith("eu te pago"));
+assert.equal(quemPaga(0), "ninguém paga nada");
+
+// Mensagem diz o campeão considerado e o net; sem campeão, não diz.
+const comCampeao = mensagemBatimento("Rodrigo", [{ id: 1, data: "2026-11-01", ...c }], () => 0, { campeao: "Flamengo" });
+assert.ok(comCampeao.includes("Se o Flamengo for campeão, o net fica +R$"), comCampeao);
+assert.ok(comCampeao.includes("você me paga"));
+const outroCampeao = mensagemBatimento("Rodrigo", [{ id: 1, data: "2026-11-01", ...c }], () => 0, { campeao: "Palmeiras" });
+assert.ok(outroCampeao.includes("Se o Palmeiras for campeão, o net fica −R$") && outroCampeao.includes("eu te pago"), outroCampeao);
+assert.ok(!mensagemBatimento("Rodrigo", [{ id: 1, data: "2026-11-01", ...c }], () => 0).includes("for campeão"));
+
+const msg = mensagemBatimento("Rodrigo", [{ id: 1, data: "2026-11-01", ...c }], () => 0, { campeao: "Flamengo" });
 const url = linkWhatsApp(msg);
 assert.ok(url.startsWith("https://wa.me/?text="));
 assert.equal(decodeURIComponent(url.slice(20)), msg, "quebras de linha e R$ sobrevivem ao encode");
